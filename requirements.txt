@@ -1,0 +1,23 @@
+# ---- Deep Learning Framework (CUDA 12.8+ / sm_120) ----
+# Install separately:
+#   pip install torch==2.11.0+cu128 torchvision==0.26.0+cu128 --index-url https://download.pytorch.org/whl/cu128
+torch
+torchvision
+
+# ---- Core Runtime Dependencies ----
+numpy
+scipy
+PyYAML
+packaging
+Pillow
+tqdm
+matplotlib
+opencv-python-headless
+prettytable
+tensorboard
+psutil
+
+# ---- Detection Evaluation / Statistics ----
+faster-coco-eval>=1.6.5
+tidecv
+thop
