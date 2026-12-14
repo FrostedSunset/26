@@ -1,0 +1,40 @@
+"""
+Copyright (c) 2024 The D-FINE Authors. All Rights Reserved.
+"""
+
+import copy, torch, thop, time, os
+from typing import Tuple
+from ..logger_module import get_logger
+
+RED, GREEN, BLUE, YELLOW, ORANGE, RESET = "\033[91m", "\033[92m", "\033[94m", "\033[93m", "\033[38;5;208m", "\033[0m"
+logger = get_logger(__name__)
+
+def stats(
+    cfg,
+    input_shape: Tuple=(1, 3, 640, 640), module=None) -> Tuple[int, dict]:
+
+    input_shape = (1, 3, *cfg.yaml_cfg['eval_spatial_size'])
+
+    if module:
+        model_for_info = copy.deepcopy(module)
+    else:
+        model_for_info = copy.deepcopy(cfg.model).deploy()
+
+    try:
+        p = next(model_for_info.parameters())
+        macs = thop.profile(model_for_info, inputs=[torch.randn(size=input_shape, device=p.device)], verbose=False)[0]
+        macs, flops = thop.clever_format([macs, macs * 2], format="%.3f")
+    except Exception as e:
+        logger.warning(RED + "FLOPs calculation failed (skipping): %s" % e + RESET)
+        flops, macs = "N/A", "N/A"
+    params = sum(p.numel() for p in model_for_info.parameters())
+    del model_for_info
+
+    return params, {"Model FLOPs:%s   MACs:%s   Params:%s" %(flops, macs, params)}
+
+def get_weight_size(module):
+    timestamp = f'{int(time.time() * 1000)}.pth' # 毫秒级时间戳
+    torch.save(module.state_dict(), timestamp)
+    stats = os.stat(timestamp)
+    logger.info(ORANGE + f'only model size: {stats.st_size / (1024 ** 2):.1f} MB' + RESET)
+    os.remove(timestamp)
